@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   CircleDot,
+  Download,
   Dribbble,
   Heart,
   Menu,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { LEAGUES, SPORT_META, getLeaguesBySport } from "@/config/leagues";
 import { KnownProfile, ProfileSyncStatus } from "@/hooks/useUserProfile";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { LeagueConfig, SportType, TeamRef } from "@/types/sports";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/ui/BrandLogo";
@@ -139,8 +141,14 @@ function SidebarContent({
   onOpenProfileModal,
   onSignOut,
   onOpenSettings,
+  canInstall,
+  onInstallApp,
   layoutPrefix,
-}: SidebarProps & { layoutPrefix: string }) {
+}: SidebarProps & {
+  canInstall: boolean;
+  onInstallApp: () => void;
+  layoutPrefix: string;
+}) {
   const isFavoritesSelected = selected === "favorites";
 
   return (
@@ -267,19 +275,32 @@ function SidebarContent({
         })}
       </nav>
 
-      {/* Footer Options & Status */}
-      <div className="px-3 py-3 border-t border-zinc-800/70 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800/70 transition-colors"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5 accent-text" />
-          <span>Options &amp; Thèmes</span>
-        </button>
-        <span className="font-mono text-[10px] accent-text pr-1">
-          {LEAGUES.length} ligues
-        </span>
+      {/* Footer Install PWA + Options & Status */}
+      <div className="px-3 py-3 border-t border-zinc-800/70 space-y-2">
+        {canInstall && (
+          <button
+            type="button"
+            onClick={onInstallApp}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold accent-bg-soft border transition-all hover:brightness-110"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Installer l&apos;application</span>
+          </button>
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800/70 transition-colors"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 accent-text" />
+            <span>Options &amp; Thèmes</span>
+          </button>
+          <span className="font-mono text-[10px] accent-text pr-1">
+            {LEAGUES.length} ligues
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -299,6 +320,11 @@ export function Sidebar({
   onOpenSettings,
 }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { canInstall, promptInstall } = usePwaInstall();
+
+  const handleInstallApp = () => {
+    void promptInstall();
+  };
 
   const handleMobileSelect = (sel: NavSelection) => {
     onSelect(sel);
@@ -336,6 +362,8 @@ export function Sidebar({
           onOpenProfileModal={onOpenProfileModal}
           onSignOut={onSignOut}
           onOpenSettings={onOpenSettings}
+          canInstall={canInstall}
+          onInstallApp={handleInstallApp}
           layoutPrefix="desktop"
         />
       </aside>
@@ -361,6 +389,18 @@ export function Sidebar({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {canInstall && (
+              <button
+                type="button"
+                onClick={handleInstallApp}
+                title="Installer l'application"
+                aria-label="Installer l'application"
+                className="p-1.5 rounded-full accent-bg-soft border transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenSettings}
@@ -468,6 +508,11 @@ export function Sidebar({
                 onOpenProfileModal={handleMobileOpenProfile}
                 onSignOut={onSignOut}
                 onOpenSettings={handleMobileOpenSettings}
+                canInstall={canInstall}
+                onInstallApp={() => {
+                  setMobileOpen(false);
+                  handleInstallApp();
+                }}
                 layoutPrefix="mobile"
               />
             </motion.div>
