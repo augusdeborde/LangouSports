@@ -10,7 +10,13 @@ import {
   Star,
 } from "lucide-react";
 import { getLeagueById } from "@/config/leagues";
-import { MatchState, TeamRef, UnifiedMatch, ViewTab } from "@/types/sports";
+import {
+  MatchState,
+  SearchPlayerResult,
+  TeamRef,
+  UnifiedMatch,
+  ViewTab,
+} from "@/types/sports";
 import { cn, formatEspnDateParam } from "@/lib/utils";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useFavoriteTeamsSnapshots } from "@/hooks/useTeamData";
@@ -24,6 +30,7 @@ import {
 import { NavSelection, Sidebar } from "@/components/layout/Sidebar";
 import { ProfileModal } from "@/components/layout/ProfileSwitcher";
 import { TopBar } from "@/components/layout/TopBar";
+import { HomeSearchBar } from "@/components/search/HomeSearchBar";
 import { DateNavigator } from "@/components/matches/DateNavigator";
 import { TeamMatchCard } from "@/components/matches/TeamMatchCard";
 import { TennisTournamentSection } from "@/components/matches/TennisTournamentSection";
@@ -33,6 +40,7 @@ import { TennisRankingsTable } from "@/components/standings/TennisRankingsTable"
 import { FavoriteTeamsStrip } from "@/components/teams/FavoriteTeamsStrip";
 import { TeamDetailDrawer } from "@/components/teams/TeamDetailDrawer";
 import { MatchDetailDrawer } from "@/components/matches/MatchDetailDrawer";
+import { PlayerDetailDrawer } from "@/components/players/PlayerDetailDrawer";
 import {
   MatchGridSkeleton,
   StandingsTableSkeleton,
@@ -65,6 +73,8 @@ export function SportsApp() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<TeamRef | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<UnifiedMatch | null>(null);
+  const [selectedPlayer, setSelectedPlayer] =
+    useState<SearchPlayerResult | null>(null);
   const [selection, setSelection] = useState<NavSelection>("favorites");
   const [activeTab, setActiveTab] = useState<ViewTab>("results");
   const [scheduleDate, setScheduleDate] = useState<string>(() =>
@@ -188,6 +198,19 @@ export function SportsApp() {
             onManualRefresh={handleManualRefresh}
             liveCount={liveCount}
           />
+
+          {/* Global Search on Home Page (Clubs, Leagues, Players) */}
+          {isFavoritesMode && (
+            <HomeSearchBar
+              onSelectLeague={(leagueId) => handleSelectNav(leagueId)}
+              onSelectClub={(team) => setSelectedTeam(team)}
+              onSelectPlayer={(player) => setSelectedPlayer(player)}
+              isFavoriteLeague={isFavorite}
+              onToggleFavoriteLeague={toggleFavorite}
+              isFavoriteTeam={isFavoriteTeam}
+              onToggleFavoriteTeam={toggleFavoriteTeam}
+            />
+          )}
 
           {/* Schedule Date Strip */}
           {activeTab === "schedule" && (
@@ -497,6 +520,12 @@ export function SportsApp() {
         match={selectedMatch}
         onClose={() => setSelectedMatch(null)}
         onSelectTeam={setSelectedTeam}
+      />
+
+      {/* Slide-over Player Detail Drawer */}
+      <PlayerDetailDrawer
+        player={selectedPlayer}
+        onClose={() => setSelectedPlayer(null)}
       />
 
       {/* Profile / Identifier Modal */}

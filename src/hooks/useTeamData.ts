@@ -4,12 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import { getLeagueById } from "@/config/leagues";
 import { fetchEspnMatchDetail } from "@/services/espnMatchMapper";
 import {
+  fetchPlayerDetail,
+  searchEspnGlobal,
+} from "@/services/espnSearchService";
+import {
   fetchEspnTeamDetail,
   fetchFavoriteTeamsSnapshots,
 } from "@/services/espnTeamMapper";
 import {
   FavoriteTeamsSnapshotsResponse,
+  GlobalSearchResults,
   MatchDetailResponse,
+  PlayerDetailResponse,
+  SearchPlayerResult,
   TeamDetailResponse,
   TeamRef,
   UnifiedMatch,
@@ -55,5 +62,27 @@ export function useMatchDetail(match: UnifiedMatch | null) {
     staleTime: 20_000,
     refetchInterval: match?.state === "live" ? AUTO_REFRESH_MS : false,
     refetchIntervalInBackground: false,
+  });
+}
+
+export function useGlobalSearch(query: string) {
+  const trimmed = query.trim();
+  return useQuery<GlobalSearchResults>({
+    queryKey: ["global-search", trimmed.toLowerCase()],
+    queryFn: () => searchEspnGlobal(trimmed),
+    enabled: trimmed.length >= 1,
+    staleTime: 60_000,
+  });
+}
+
+export function usePlayerDetail(player: SearchPlayerResult | null) {
+  return useQuery<PlayerDetailResponse>({
+    queryKey: ["player-detail", player?.sport, player?.athleteId],
+    queryFn: () => {
+      if (!player) throw new Error("Aucun joueur sélectionné");
+      return fetchPlayerDetail(player);
+    },
+    enabled: Boolean(player),
+    staleTime: 60_000,
   });
 }

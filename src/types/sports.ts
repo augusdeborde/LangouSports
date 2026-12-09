@@ -420,4 +420,64 @@ export interface MatchDetailResponse {
   fetchedAt: string;
 }
 
+// ---------- Global Search & Player Detail ----------
+
+export interface SearchPlayerResult {
+  athleteId: string;
+  name: string;
+  sport: SportType;
+  leagueSlug: string;
+  subtitle?: string;
+  description?: string;
+  headshotUrl?: string;
+  webUrl?: string;
+}
+
+export interface SearchClubResult {
+  team: TeamRef;
+  leagueName: string;
+}
+
+export interface GlobalSearchResults {
+  query: string;
+  leagues: LeagueConfig[];
+  clubs: SearchClubResult[];
+  players: SearchPlayerResult[];
+}
+
+export interface PlayerStatSplit {
+  title: string;
+  items: Array<{ label: string; value: string }>;
+}
+
+export interface PlayerRecentGame {
+  id: string;
+  date: string;
+  atVs: string;
+  opponentName: string;
+  score: string;
+  outcome: MatchOutcome;
+  leagueName?: string;
+  statSummary?: string;
+}
+
+export interface PlayerDetailResponse {
+  athleteId: string;
+  name: string;
+  sport: SportType;
+  subtitle?: string;
+  headshotUrl?: string;
+  flagUrl?: string;
+  countryName?: string;
+  age?: number;
+  worldRank?: number;
+  previousRank?: number;
+  rankingPoints?: number;
+  statSplits: PlayerStatSplit[];
+  recentGames: PlayerRecentGame[];
+  webUrl?: string;
+  fetchedAt: string;
+}
+
+
 
