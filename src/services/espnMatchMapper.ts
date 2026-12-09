@@ -133,14 +133,20 @@ function extractStandingsEntries(
 ): Map<string, { stats: RawStat[]; rank?: number }> {
   const map = new Map<string, { stats: RawStat[]; rank?: number }>();
 
-  // 1. From summary.standings.groups
-  for (const g of summary?.standings?.groups ?? []) {
-    const entries = g.standings?.entries ?? [];
+  // 1. Prioritize full /standings endpoint (contains full stats: pointsFor, pointsAgainst, avgPointsFor, Last Ten Games, playoffSeed)
+  const fullGroups = [
+    ...(fallbackStandings?.standings ? [fallbackStandings] : []),
+    ...(fallbackStandings?.children ?? []),
+  ];
+  for (const ch of fullGroups) {
+    const entries = ch.standings?.entries ?? [];
     entries.forEach((e, idx) => {
-      const id =
-        e.id ?? (typeof e.team === "object" ? e.team?.id : undefined);
+      const id = e.team?.id;
       if (id && e.stats && !map.has(id)) {
-        const rankVal = Number(findStat(e.stats, "rank")?.value ?? findStat(e.stats, "playoffSeed")?.value);
+        const rankVal = Number(
+          findStat(e.stats, "rank")?.value ??
+            findStat(e.stats, "playoffSeed")?.value
+        );
         map.set(id, {
           stats: e.stats,
           rank: Number.isFinite(rankVal) && rankVal > 0 ? rankVal : idx + 1,
@@ -149,17 +155,17 @@ function extractStandingsEntries(
     });
   }
 
-  // 2. Supplement from full /standings endpoint if needed
-  const fallbackGroups = [
-    ...(fallbackStandings?.standings ? [fallbackStandings] : []),
-    ...(fallbackStandings?.children ?? []),
-  ];
-  for (const ch of fallbackGroups) {
-    const entries = ch.standings?.entries ?? [];
+  // 2. Supplement any missing team from summary.standings.groups
+  for (const g of summary?.standings?.groups ?? []) {
+    const entries = g.standings?.entries ?? [];
     entries.forEach((e, idx) => {
-      const id = e.team?.id;
+      const id =
+        e.id ?? (typeof e.team === "object" ? e.team?.id : undefined);
       if (id && e.stats && !map.has(id)) {
-        const rankVal = Number(findStat(e.stats, "rank")?.value ?? findStat(e.stats, "playoffSeed")?.value);
+        const rankVal = Number(
+          findStat(e.stats, "rank")?.value ??
+            findStat(e.stats, "playoffSeed")?.value
+        );
         map.set(id, {
           stats: e.stats,
           rank: Number.isFinite(rankVal) && rankVal > 0 ? rankVal : idx + 1,
