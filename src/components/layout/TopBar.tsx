@@ -3,9 +3,11 @@
 import { motion } from "framer-motion";
 import {
   CalendarDays,
+  EyeOff,
   ListOrdered,
   Radio,
   RefreshCw,
+  SlidersHorizontal,
   Star,
 } from "lucide-react";
 import { LeagueConfig, ViewTab } from "@/types/sports";
@@ -23,6 +25,9 @@ interface TopBarProps {
   isFetching: boolean;
   onManualRefresh: () => void;
   liveCount: number;
+  antiSpoiler?: boolean;
+  refreshIntervalSec?: number;
+  onOpenSettings: () => void;
 }
 
 export function TopBar({
@@ -36,6 +41,9 @@ export function TopBar({
   isFetching,
   onManualRefresh,
   liveCount,
+  antiSpoiler = false,
+  refreshIntervalSec = 30,
+  onOpenSettings,
 }: TopBarProps) {
   const tabs: Array<{ id: ViewTab; label: string; icon: typeof Radio }> =
     isFavoritesMode
@@ -120,14 +128,35 @@ export function TopBar({
           </div>
         </div>
 
-        {/* Live status & manual refresh */}
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        {/* Live status, manual refresh & options button */}
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
+          {antiSpoiler && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title="Mode Anti-Spoiler actif (cliquer pour modifier)"
+              className="glass-panel rounded-full px-2.5 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-300 border-amber-500/30 hover:border-amber-500/50 transition-colors"
+            >
+              <EyeOff className="h-3 w-3" />
+              <span>Sans spoiler</span>
+            </button>
+          )}
+
           <div className="glass-panel rounded-full px-3 py-1.5 flex items-center gap-2 text-xs text-zinc-300">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-70" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              {refreshIntervalSec > 0 && (
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-70" />
+              )}
+              <span
+                className={cn(
+                  "relative inline-flex rounded-full h-2 w-2",
+                  refreshIntervalSec > 0 ? "bg-emerald-500" : "bg-zinc-500"
+                )}
+              />
             </span>
-            <span className="font-medium text-zinc-200">En direct</span>
+            <span className="font-medium text-zinc-200">
+              {refreshIntervalSec > 0 ? "En direct" : "Manuel"}
+            </span>
             <span className="text-zinc-600">•</span>
             <span className="font-mono text-[11px] text-zinc-400 tabular-score">
               Actualisé il y a {elapsedSeconds}s
@@ -145,6 +174,17 @@ export function TopBar({
             <RefreshCw
               className={cn("h-3.5 w-3.5", isFetching && "animate-spin text-emerald-400")}
             />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            title="Options & Personnalisation"
+            aria-label="Ouvrir le menu Options et Personnalisation"
+            className="glass-panel h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-zinc-200 hover:text-white hover:border-zinc-600 transition-colors"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 accent-text" />
+            <span className="hidden sm:inline">Options</span>
           </button>
         </div>
       </div>

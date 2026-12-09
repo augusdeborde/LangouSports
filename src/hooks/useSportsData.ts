@@ -7,6 +7,7 @@ import {
   fetchEspnScoreboard,
   fetchEspnStandings,
 } from "@/services/espnMapper";
+import { RefreshIntervalOption } from "@/types/settings";
 import {
   FavoritesScoreboardResponse,
   LeagueConfig,
@@ -14,13 +15,18 @@ import {
   StandingsResponse,
   UnifiedMatch,
 } from "@/types/sports";
+import { playScoreChime, sendScoreDesktopNotification } from "@/lib/sound";
 
-const AUTO_REFRESH_MS = 30_000;
+function toRefetchMs(sec: RefreshIntervalOption): number | false {
+  if (!sec || sec <= 0) return false;
+  return sec * 1000;
+}
 
 export function useScoreboard(
   league: LeagueConfig | null,
   dates?: string,
-  enabled = true
+  enabled = true,
+  refreshIntervalSec: RefreshIntervalOption = 30
 ) {
   return useQuery<ScoreboardResponse>({
     queryKey: ["scoreboard", league?.sport, league?.slug, dates ?? "live"],
@@ -29,7 +35,7 @@ export function useScoreboard(
       return fetchEspnScoreboard(league, dates);
     },
     enabled: Boolean(league) && enabled,
-    refetchInterval: AUTO_REFRESH_MS,
+    refetchInterval: toRefetchMs(refreshIntervalSec),
     refetchIntervalInBackground: false,
   });
 }
@@ -42,7 +48,7 @@ export function useStandings(league: LeagueConfig | null, enabled = true) {
       return fetchEspnStandings(league);
     },
     enabled: Boolean(league) && enabled,
-    refetchInterval: AUTO_REFRESH_MS * 2,
+    refetchInterval: 60_000,
     refetchIntervalInBackground: false,
   });
 }
@@ -50,14 +56,15 @@ export function useStandings(league: LeagueConfig | null, enabled = true) {
 export function useFavoritesScoreboard(
   leagueIds: string[],
   dates?: string,
-  enabled = true
+  enabled = true,
+  refreshIntervalSec: RefreshIntervalOption = 30
 ) {
   const joined = leagueIds.join(",");
   return useQuery<FavoritesScoreboardResponse>({
     queryKey: ["favorites-scoreboard", joined, dates ?? "live"],
     queryFn: () => fetchEspnFavoritesScoreboard(leagueIds, dates),
     enabled: enabled && leagueIds.length > 0,
-    refetchInterval: AUTO_REFRESH_MS,
+    refetchInterval: toRefetchMs(refreshIntervalSec),
     refetchIntervalInBackground: false,
   });
 }
@@ -88,19 +95,33 @@ export function useElapsedSeconds(dataUpdatedAt: number): number {
 /**
  * Computes a signature for each competitor's score (or set scores for tennis)
  * and returns the set of competitor keys ("matchId:competitorId") whose score
- * changed between refreshes so the UI can trigger a subtle highlight flash.
+ * changed between refreshes so the UI can trigger a highlight flash, sound chime,
+ * or desktop notification.
  */
-export function useScoreFlashTracker(matches: UnifiedMatch[]): Set<string> {
+export function useScoreFlashTracker(
+  matches: UnifiedMatch[],
+  options?: {
+    flashEnabled?: boolean;
+    soundAlert?: boolean;
+    desktopNotifications?: boolean;
+  }
+): Set<string> {
   const prevScoresRef = useRef<Map<string, string>>(new Map());
   const [flashingKeys, setFlashingKeys] = useState<Set<string>>(new Set());
+
+  const flashEnabled = options?.flashEnabled ?? true;
+  const soundAlert = options?.soundAlert ?? false;
+  const desktopNotifications = options?.desktopNotifications ?? false;
 
   useEffect(() => {
     if (!matches || matches.length === 0) return;
 
     const changed = new Set<string>();
+    const changedMatches: UnifiedMatch[] = [];
     const nextMap = new Map(prevScoresRef.current);
 
     for (const match of matches) {
+      let matchChanged = false;
       for (const comp of match.competitors) {
         const key = `${match.id}:${comp.id}`;
         const setSig = comp.setScores
@@ -116,21 +137,38 @@ export function useScoreFlashTracker(matches: UnifiedMatch[]): Set<string> {
         const prev = prevScoresRef.current.get(key);
         if (prev !== undefined && prev !== signature) {
           changed.add(key);
+          matchChanged = true;
         }
         nextMap.set(key, signature);
+      }
+      if (matchChanged) {
+        changedMatches.push(match);
       }
     }
 
     prevScoresRef.current = nextMap;
 
     if (changed.size > 0) {
-      setFlashingKeys(changed);
-      const timer = window.setTimeout(() => {
-        setFlashingKeys(new Set());
-      }, 2200);
-      return () => window.clearTimeout(timer);
+      if (soundAlert) {
+        playScoreChime();
+      }
+      if (desktopNotifications && changedMatches[0]) {
+        const m = changedMatches[0];
+        sendScoreDesktopNotification(
+          `${m.leagueShortName} • Score mis à jour`,
+          `${m.competitors[0].shortName} ${m.competitors[0].score} - ${m.competitors[1].score} ${m.competitors[1].shortName}`
+        );
+      }
+
+      if (flashEnabled) {
+        setFlashingKeys(changed);
+        const timer = window.setTimeout(() => {
+          setFlashingKeys(new Set());
+        }, 2200);
+        return () => window.clearTimeout(timer);
+      }
     }
-  }, [matches]);
+  }, [matches, flashEnabled, soundAlert, desktopNotifications]);
 
   return flashingKeys;
 }

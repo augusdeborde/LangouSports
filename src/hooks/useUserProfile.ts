@@ -2,10 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_FAVORITE_LEAGUE_IDS, getLeagueById } from "@/config/leagues";
+import {
+  AppSettings,
+  DEFAULT_APP_SETTINGS,
+  getAccentMeta,
+} from "@/types/settings";
 import { TeamRef } from "@/types/sports";
 
 const GUEST_LEAGUES_KEY = "pulse-sports-favorites-v1";
 const GUEST_TEAMS_KEY = "pulse-sports-favorite-teams-v1";
+const GUEST_SETTINGS_KEY = "pulse-sports-settings-v1";
 const ACTIVE_PROFILE_KEY = "pulse-sports-active-profile-v1";
 const KNOWN_PROFILES_KEY = "pulse-sports-known-profiles-v1";
 const PROFILE_PREFIX = "pulse-sports-profile-v1:";
@@ -20,6 +26,7 @@ export interface StoredProfileData {
   displayName: string;
   favoriteLeagues: string[];
   favoriteTeams: TeamRef[];
+  settings?: Partial<AppSettings>;
   updatedAt: string;
 }
 
@@ -55,6 +62,23 @@ function sanitizeTeams(raw: unknown): TeamRef[] {
           (t.sport === "soccer" || t.sport === "basketball")
       )
   );
+}
+
+function sanitizeSettings(raw: unknown): AppSettings {
+  if (!raw || typeof raw !== "object") return DEFAULT_APP_SETTINGS;
+  return {
+    ...DEFAULT_APP_SETTINGS,
+    ...(raw as Partial<AppSettings>),
+  };
+}
+
+function applyThemeToDocument(settings: AppSettings): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.setAttribute("data-theme", settings.theme);
+  const accent = getAccentMeta(settings.accent);
+  root.style.setProperty("--accent-hex", accent.hex);
+  root.style.setProperty("--accent-rgb", accent.rgb);
 }
 
 function readJsonStorage<T>(key: string): T | null {
@@ -131,12 +155,17 @@ export function useUserProfile() {
     DEFAULT_FAVORITE_LEAGUE_IDS
   );
   const [favoriteTeams, setFavoriteTeams] = useState<TeamRef[]>([]);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [syncStatus, setSyncStatus] = useState<ProfileSyncStatus>("guest");
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   const activeProfileRef = useRef<KnownProfile | null>(null);
   activeProfileRef.current = activeProfile;
+
+  useEffect(() => {
+    applyThemeToDocument(settings);
+  }, [settings]);
 
   const rememberProfile = useCallback((profile: KnownProfile) => {
     setKnownProfiles((prev) => {
@@ -163,6 +192,7 @@ export function useUserProfile() {
       if (localProfile) {
         setFavoriteLeagues(sanitizeLeagues(localProfile.favoriteLeagues));
         setFavoriteTeams(sanitizeTeams(localProfile.favoriteTeams));
+        setSettings(sanitizeSettings(localProfile.settings));
       }
       setSyncStatus("local");
       setHydrated(true);
@@ -176,6 +206,9 @@ export function useUserProfile() {
         ) {
           setFavoriteLeagues(remote.profile.favoriteLeagues);
           setFavoriteTeams(remote.profile.favoriteTeams);
+          if (remote.profile.settings) {
+            setSettings(sanitizeSettings(remote.profile.settings));
+          }
           writeJsonStorage(`${PROFILE_PREFIX}${active.id}`, remote.profile);
           setSyncStatus("synced");
         }
@@ -186,19 +219,26 @@ export function useUserProfile() {
     // Guest mode fallback
     const guestLeagues = readJsonStorage<unknown>(GUEST_LEAGUES_KEY);
     const guestTeams = readJsonStorage<unknown>(GUEST_TEAMS_KEY);
+    const guestSettings = readJsonStorage<unknown>(GUEST_SETTINGS_KEY);
     if (guestLeagues) setFavoriteLeagues(sanitizeLeagues(guestLeagues));
     if (guestTeams) setFavoriteTeams(sanitizeTeams(guestTeams));
+    if (guestSettings) setSettings(sanitizeSettings(guestSettings));
     setSyncStatus("guest");
     setHydrated(true);
   }, []);
 
-  // Persist whenever favoriteLeagues or favoriteTeams change after hydration
+  // Persist whenever favoriteLeagues, favoriteTeams, or settings change
   const persistCurrentState = useCallback(
-    (nextLeagues: string[], nextTeams: TeamRef[]) => {
+    (
+      nextLeagues: string[],
+      nextTeams: TeamRef[],
+      nextSettings: AppSettings
+    ) => {
       const profile = activeProfileRef.current;
       if (!profile) {
         writeJsonStorage(GUEST_LEAGUES_KEY, nextLeagues);
         writeJsonStorage(GUEST_TEAMS_KEY, nextTeams);
+        writeJsonStorage(GUEST_SETTINGS_KEY, nextSettings);
         setSyncStatus("guest");
         return;
       }
@@ -208,6 +248,7 @@ export function useUserProfile() {
         displayName: profile.displayName,
         favoriteLeagues: nextLeagues,
         favoriteTeams: nextTeams,
+        settings: nextSettings,
         updatedAt: new Date().toISOString(),
       };
       writeJsonStorage(`${PROFILE_PREFIX}${profile.id}`, payload);
@@ -242,10 +283,14 @@ export function useUserProfile() {
 
       let resolvedLeagues = DEFAULT_FAVORITE_LEAGUE_IDS;
       let resolvedTeams: TeamRef[] = [];
+      let resolvedSettings = DEFAULT_APP_SETTINGS;
 
       if (remote.supported && remote.profile) {
         resolvedLeagues = remote.profile.favoriteLeagues;
         resolvedTeams = remote.profile.favoriteTeams;
+        resolvedSettings = remote.profile.settings
+          ? sanitizeSettings(remote.profile.settings)
+          : DEFAULT_APP_SETTINGS;
         const resolvedDisplay = remote.profile.displayName || displayName;
         const updatedMeta = { id, displayName: resolvedDisplay };
         setActiveProfile(updatedMeta);
@@ -257,11 +302,13 @@ export function useUserProfile() {
       } else if (localExisting) {
         resolvedLeagues = sanitizeLeagues(localExisting.favoriteLeagues);
         resolvedTeams = sanitizeTeams(localExisting.favoriteTeams);
+        resolvedSettings = sanitizeSettings(localExisting.settings);
         if (remote.supported) {
           const synced = await saveRemoteProfile({
             ...localExisting,
             favoriteLeagues: resolvedLeagues,
             favoriteTeams: resolvedTeams,
+            settings: resolvedSettings,
           });
           setSyncStatus(synced ? "synced" : "local");
         } else {
@@ -273,6 +320,7 @@ export function useUserProfile() {
           displayName,
           favoriteLeagues: DEFAULT_FAVORITE_LEAGUE_IDS,
           favoriteTeams: [],
+          settings: DEFAULT_APP_SETTINGS,
           updatedAt: new Date().toISOString(),
         };
         writeJsonStorage(`${PROFILE_PREFIX}${id}`, fresh);
@@ -286,6 +334,7 @@ export function useUserProfile() {
 
       setFavoriteLeagues(resolvedLeagues);
       setFavoriteTeams(resolvedTeams);
+      setSettings(resolvedSettings);
       setIsLoadingProfile(false);
       return true;
     },
@@ -303,12 +352,32 @@ export function useUserProfile() {
 
     const guestLeagues = readJsonStorage<unknown>(GUEST_LEAGUES_KEY);
     const guestTeams = readJsonStorage<unknown>(GUEST_TEAMS_KEY);
+    const guestSettings = readJsonStorage<unknown>(GUEST_SETTINGS_KEY);
     setFavoriteLeagues(
       guestLeagues ? sanitizeLeagues(guestLeagues) : DEFAULT_FAVORITE_LEAGUE_IDS
     );
     setFavoriteTeams(guestTeams ? sanitizeTeams(guestTeams) : []);
+    setSettings(
+      guestSettings ? sanitizeSettings(guestSettings) : DEFAULT_APP_SETTINGS
+    );
     setSyncStatus("guest");
   }, []);
+
+  const updateSettings = useCallback(
+    (patch: Partial<AppSettings>) => {
+      setSettings((prev) => {
+        const next = { ...prev, ...patch };
+        persistCurrentState(favoriteLeagues, favoriteTeams, next);
+        return next;
+      });
+    },
+    [favoriteLeagues, favoriteTeams, persistCurrentState]
+  );
+
+  const resetSettings = useCallback(() => {
+    setSettings(DEFAULT_APP_SETTINGS);
+    persistCurrentState(favoriteLeagues, favoriteTeams, DEFAULT_APP_SETTINGS);
+  }, [favoriteLeagues, favoriteTeams, persistCurrentState]);
 
   const toggleFavoriteLeague = useCallback(
     (leagueId: string) => {
@@ -316,11 +385,11 @@ export function useUserProfile() {
         const next = prev.includes(leagueId)
           ? prev.filter((id) => id !== leagueId)
           : [...prev, leagueId];
-        persistCurrentState(next, favoriteTeams);
+        persistCurrentState(next, favoriteTeams, settings);
         return next;
       });
     },
-    [favoriteTeams, persistCurrentState]
+    [favoriteTeams, settings, persistCurrentState]
   );
 
   const isFavoriteLeague = useCallback(
@@ -347,11 +416,11 @@ export function useUserProfile() {
               (t) => !(t.leagueId === team.leagueId && t.teamId === team.teamId)
             )
           : [...prev, team];
-        persistCurrentState(favoriteLeagues, next);
+        persistCurrentState(favoriteLeagues, next, settings);
         return next;
       });
     },
-    [favoriteLeagues, persistCurrentState]
+    [favoriteLeagues, settings, persistCurrentState]
   );
 
   const removeFavoriteTeam = useCallback(
@@ -360,11 +429,11 @@ export function useUserProfile() {
         const next = prev.filter(
           (t) => !(t.leagueId === leagueId && t.teamId === teamId)
         );
-        persistCurrentState(favoriteLeagues, next);
+        persistCurrentState(favoriteLeagues, next, settings);
         return next;
       });
     },
-    [favoriteLeagues, persistCurrentState]
+    [favoriteLeagues, settings, persistCurrentState]
   );
 
   return {
@@ -375,6 +444,9 @@ export function useUserProfile() {
     isLoadingProfile,
     signIn,
     signOut,
+    settings,
+    updateSettings,
+    resetSettings,
     favoriteLeagues,
     toggleFavoriteLeague,
     isFavoriteLeague,

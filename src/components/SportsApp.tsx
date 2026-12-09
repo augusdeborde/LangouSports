@@ -41,6 +41,7 @@ import { FavoriteTeamsStrip } from "@/components/teams/FavoriteTeamsStrip";
 import { TeamDetailDrawer } from "@/components/teams/TeamDetailDrawer";
 import { MatchDetailDrawer } from "@/components/matches/MatchDetailDrawer";
 import { PlayerDetailDrawer } from "@/components/players/PlayerDetailDrawer";
+import { SettingsModal } from "@/components/settings/SettingsModal";
 import {
   MatchGridSkeleton,
   StandingsTableSkeleton,
@@ -62,6 +63,9 @@ export function SportsApp() {
     isLoadingProfile,
     signIn,
     signOut,
+    settings,
+    updateSettings,
+    resetSettings,
     favoriteLeagues: favorites,
     toggleFavoriteLeague: toggleFavorite,
     isFavoriteLeague: isFavorite,
@@ -71,6 +75,7 @@ export function SportsApp() {
     removeFavoriteTeam,
   } = useUserProfile();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<TeamRef | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<UnifiedMatch | null>(null);
   const [selectedPlayer, setSelectedPlayer] =
@@ -106,7 +111,8 @@ export function SportsApp() {
   const singleScoreboard = useScoreboard(
     currentLeague,
     queryDate,
-    !isFavoritesMode && activeTab !== "standings"
+    !isFavoritesMode && activeTab !== "standings",
+    settings.refreshIntervalSec
   );
 
   const singleStandings = useStandings(
@@ -117,7 +123,8 @@ export function SportsApp() {
   const favoritesScoreboard = useFavoritesScoreboard(
     favorites,
     queryDate,
-    isFavoritesMode
+    isFavoritesMode,
+    settings.refreshIntervalSec
   );
 
   const favoriteTeamsSnapshots = useFavoriteTeamsSnapshots(
@@ -142,7 +149,11 @@ export function SportsApp() {
     return singleScoreboard.data?.matches ?? [];
   }, [isFavoritesMode, favoritesScoreboard.data, singleScoreboard.data]);
 
-  const flashingKeys = useScoreFlashTracker(allMatches);
+  const flashingKeys = useScoreFlashTracker(allMatches, {
+    flashEnabled: settings.scoreFlash,
+    soundAlert: settings.soundAlert,
+    desktopNotifications: settings.desktopNotifications,
+  });
 
   const liveCount = useMemo(
     () => allMatches.filter((m) => m.state === "live").length,
@@ -175,6 +186,7 @@ export function SportsApp() {
         syncStatus={syncStatus}
         onOpenProfileModal={() => setProfileModalOpen(true)}
         onSignOut={signOut}
+        onOpenSettings={() => setSettingsModalOpen(true)}
       />
 
       <main className="flex-1 min-w-0">
@@ -197,6 +209,9 @@ export function SportsApp() {
             isFetching={activeQuery.isFetching}
             onManualRefresh={handleManualRefresh}
             liveCount={liveCount}
+            antiSpoiler={settings.antiSpoiler}
+            refreshIntervalSec={settings.refreshIntervalSec}
+            onOpenSettings={() => setSettingsModalOpen(true)}
           />
 
           {/* Global Search on Home Page (Clubs, Leagues, Players) */}
@@ -399,6 +414,7 @@ export function SportsApp() {
                                     onSelectMatch={setSelectedMatch}
                                     onSelectTeam={setSelectedTeam}
                                     isFavoriteTeam={isFavoriteTeam}
+                                    settings={settings}
                                   />
                                 ))}
                               </div>
@@ -493,6 +509,7 @@ export function SportsApp() {
                       onSelectMatch={setSelectedMatch}
                       onSelectTeam={setSelectedTeam}
                       isFavoriteTeam={isFavoriteTeam}
+                      settings={settings}
                     />
                   ))}
                 </div>
@@ -537,6 +554,18 @@ export function SportsApp() {
         isLoading={isLoadingProfile}
         onSignIn={signIn}
         onSignOut={signOut}
+      />
+
+      {/* Options & Themes Modal */}
+      <SettingsModal
+        open={settingsModalOpen}
+        onClose={() => setSettingsModalOpen(false)}
+        settings={settings}
+        onUpdateSettings={updateSettings}
+        onResetSettings={resetSettings}
+        favoriteLeagues={favorites}
+        favoriteTeams={favoriteTeams}
+        activeProfileName={activeProfile?.displayName}
       />
     </div>
   );

@@ -8,6 +8,7 @@ import {
   Dribbble,
   Heart,
   Menu,
+  SlidersHorizontal,
   Star,
   Trophy,
   User,
@@ -33,6 +34,7 @@ interface SidebarProps {
   syncStatus: ProfileSyncStatus;
   onOpenProfileModal: () => void;
   onSignOut: () => void;
+  onOpenSettings: () => void;
 }
 
 const SPORT_ORDER: SportType[] = ["soccer", "basketball", "tennis"];
@@ -136,6 +138,7 @@ function SidebarContent({
   syncStatus,
   onOpenProfileModal,
   onSignOut,
+  onOpenSettings,
   layoutPrefix,
 }: SidebarProps & { layoutPrefix: string }) {
   const isFavoritesSelected = selected === "favorites";
@@ -266,10 +269,19 @@ function SidebarContent({
         })}
       </nav>
 
-      {/* Footer note */}
-      <div className="px-4 py-3 border-t border-zinc-800/70 text-[11px] text-zinc-500 flex items-center justify-between">
-        <span>{LEAGUES.length} compétitions</span>
-        <span className="font-mono text-emerald-400/80">100% Live</span>
+      {/* Footer Options & Status */}
+      <div className="px-3 py-3 border-t border-zinc-800/70 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800/70 transition-colors"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 accent-text" />
+          <span>Options &amp; Thèmes</span>
+        </button>
+        <span className="font-mono text-[10px] accent-text pr-1">
+          {LEAGUES.length} ligues
+        </span>
       </div>
     </div>
   );
@@ -286,6 +298,7 @@ export function Sidebar({
   syncStatus,
   onOpenProfileModal,
   onSignOut,
+  onOpenSettings,
 }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -304,10 +317,15 @@ export function Sidebar({
     onOpenProfileModal();
   };
 
+  const handleMobileOpenSettings = () => {
+    setMobileOpen(false);
+    onOpenSettings();
+  };
+
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 h-screen sticky top-0 border-r border-zinc-800/80 bg-[#0B0B0E]/90 backdrop-blur-xl">
+      <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 h-screen sticky top-0 border-r border-zinc-800/80 app-sidebar-surface backdrop-blur-xl">
         <SidebarContent
           selected={selected}
           onSelect={onSelect}
@@ -319,6 +337,7 @@ export function Sidebar({
           syncStatus={syncStatus}
           onOpenProfileModal={onOpenProfileModal}
           onSignOut={onSignOut}
+          onOpenSettings={onOpenSettings}
           layoutPrefix="desktop"
         />
       </aside>
@@ -344,6 +363,15 @@ export function Sidebar({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Options et thèmes"
+              className="p-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white transition-colors"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 accent-text" />
+            </button>
+
             <button
               type="button"
               onClick={onOpenProfileModal}
@@ -441,6 +469,7 @@ export function Sidebar({
                 syncStatus={syncStatus}
                 onOpenProfileModal={handleMobileOpenProfile}
                 onSignOut={onSignOut}
+                onOpenSettings={handleMobileOpenSettings}
                 layoutPrefix="mobile"
               />
             </motion.div>

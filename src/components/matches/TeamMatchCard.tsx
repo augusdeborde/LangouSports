@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronRight, Heart, MapPin } from "lucide-react";
+import { ChevronRight, Eye, Heart, MapPin } from "lucide-react";
+import { AppSettings } from "@/types/settings";
 import { TeamRef, UnifiedMatch } from "@/types/sports";
 import { cn, formatLocalShortDate, formatLocalTime } from "@/lib/utils";
 import { TeamLogo } from "@/components/ui/TeamLogo";
@@ -15,6 +17,7 @@ interface TeamMatchCardProps {
   onSelectMatch?: (match: UnifiedMatch) => void;
   onSelectTeam?: (team: TeamRef) => void;
   isFavoriteTeam?: (leagueId: string, teamId: string) => boolean;
+  settings?: AppSettings;
 }
 
 function FormDots({ form }: { form?: string }) {
@@ -45,19 +48,28 @@ export function TeamMatchCard({
   onSelectMatch,
   onSelectTeam,
   isFavoriteTeam,
+  settings,
 }: TeamMatchCardProps) {
+  const [spoilerRevealed, setSpoilerRevealed] = useState(false);
+
   const isLive = match.state === "live";
   const isFinished = match.state === "finished";
   const isUpcoming = match.state === "upcoming";
   const isNba = match.sport === "basketball";
 
-  const localTime = formatLocalTime(match.startTime);
+  const isCompact = settings?.density === "compact";
+  const hideSpoiler = Boolean(settings?.antiSpoiler && isFinished && !spoilerRevealed);
+  const showForm = settings?.showFormDots ?? true;
+  const showDetailsFooter = settings?.showMatchDetailsFooter ?? true;
+
+  const localTime = formatLocalTime(match.startTime, settings?.timeFormat ?? "24h");
   const localDate = formatLocalShortDate(match.startTime);
 
   const [compA, compB] = match.competitors;
   const hasQuarterScores =
     isNba &&
     !isUpcoming &&
+    !hideSpoiler &&
     Boolean(compA.quarterScores?.length || compB.quarterScores?.length);
   const maxQuarters = Math.max(
     compA.quarterScores?.length ?? 0,
@@ -95,14 +107,20 @@ export function TeamMatchCard({
           : undefined
       }
       className={cn(
-        "group relative glass-card rounded-2xl p-4 transition-all duration-200 hover:border-zinc-700/90 hover:bg-zinc-900/80",
+        "group relative glass-card rounded-2xl transition-all duration-200 hover:border-zinc-700/90 hover:bg-zinc-900/80",
+        isCompact ? "p-3" : "p-4",
         canOpenMatch && "cursor-pointer",
         isLive &&
           "border-emerald-500/35 shadow-[0_0_25px_-12px_rgba(16,185,129,0.45)]"
       )}
     >
       {/* Top status bar */}
-      <div className="flex items-center justify-between gap-2 mb-3.5">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2",
+          isCompact ? "mb-2.5" : "mb-3.5"
+        )}
+      >
         <div className="flex items-center gap-2 min-w-0">
           {isLive ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-emerald-300 tabular-score">
@@ -215,9 +233,9 @@ export function TeamMatchCard({
                     <span className="block font-mono text-[11px] text-zinc-500 tabular-score">
                       {comp.record}
                     </span>
-                  ) : (
+                  ) : showForm ? (
                     <FormDots form={comp.form} />
-                  )}
+                  ) : null}
                 </div>
               </button>
 
@@ -239,11 +257,24 @@ export function TeamMatchCard({
                   <span className="font-mono text-sm text-zinc-600 w-8 text-center">
                     –
                   </span>
+                ) : hideSpoiler ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSpoilerRevealed(true);
+                    }}
+                    title="Cliquer pour révéler le score"
+                    className="inline-flex items-center gap-1 rounded-lg bg-zinc-800/80 border border-zinc-700/70 px-2 py-0.5 font-mono text-xs text-zinc-400 hover:text-zinc-100 hover:border-zinc-600 transition-colors"
+                  >
+                    <Eye className="h-3 w-3" />
+                    •••
+                  </button>
                 ) : (
                   <ScoreFlashValue
                     value={comp.score}
                     isFlashing={isFlashing}
-                    isWinner={comp.winner || isLeading}
+                    isWinner={!hideSpoiler && (comp.winner || isLeading)}
                     isLive={isLive}
                     muted={isLosing}
                   />
@@ -255,32 +286,40 @@ export function TeamMatchCard({
       </div>
 
       {/* Soccer Goal Scorers (when available) */}
-      {match.goals && match.goals.length > 0 && (
-        <div className="mt-3 pt-2.5 border-t border-zinc-800/70 flex flex-wrap gap-x-3 gap-y-1">
-          {match.goals.slice(0, 6).map((goal, gIdx) => (
-            <span
-              key={`${goal.player}-${goal.minute}-${gIdx}`}
-              className="text-[11px] text-zinc-400 flex items-center gap-1"
-            >
-              <span className="font-mono text-emerald-400/90 tabular-score">
-                {goal.minute}
+      {showDetailsFooter &&
+        !hideSpoiler &&
+        match.goals &&
+        match.goals.length > 0 && (
+          <div className="mt-3 pt-2.5 border-t border-zinc-800/70 flex flex-wrap gap-x-3 gap-y-1">
+            {match.goals.slice(0, 6).map((goal, gIdx) => (
+              <span
+                key={`${goal.player}-${goal.minute}-${gIdx}`}
+                className="text-[11px] text-zinc-400 flex items-center gap-1"
+              >
+                <span className="font-mono text-emerald-400/90 tabular-score">
+                  {goal.minute}
+                </span>
+                <span className="truncate max-w-[130px]">{goal.player}</span>
+                {goal.isPenalty && (
+                  <span className="text-[10px] text-zinc-500">(P)</span>
+                )}
+                {goal.isOwnGoal && (
+                  <span className="text-[10px] text-rose-400/80">(CSC)</span>
+                )}
               </span>
-              <span className="truncate max-w-[130px]">{goal.player}</span>
-              {goal.isPenalty && (
-                <span className="text-[10px] text-zinc-500">(P)</span>
-              )}
-              {goal.isOwnGoal && (
-                <span className="text-[10px] text-rose-400/80">(CSC)</span>
-              )}
-            </span>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
 
       {/* Footer: venue/note + Stats & H2H hint */}
-      {(match.venue || match.note || canOpenMatch) && (
-        <div className="mt-3 pt-2.5 border-t border-zinc-800/60 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
-          {match.venue ? (
+      {(showDetailsFooter && (match.venue || match.note)) || canOpenMatch ? (
+        <div
+          className={cn(
+            "border-t border-zinc-800/60 flex items-center justify-between gap-2 text-[11px] text-zinc-500",
+            isCompact ? "mt-2 pt-2" : "mt-3 pt-2.5"
+          )}
+        >
+          {showDetailsFooter && match.venue ? (
             <span className="inline-flex items-center gap-1 truncate min-w-0">
               <MapPin className="h-3 w-3 shrink-0 text-zinc-600" />
               <span className="truncate">
@@ -288,7 +327,7 @@ export function TeamMatchCard({
                 {match.city ? `, ${match.city}` : ""}
               </span>
             </span>
-          ) : match.note ? (
+          ) : showDetailsFooter && match.note ? (
             <span className="truncate min-w-0">{match.note}</span>
           ) : (
             <span />
@@ -301,7 +340,7 @@ export function TeamMatchCard({
             </span>
           )}
         </div>
-      )}
+      ) : null}
     </motion.article>
   );
 }

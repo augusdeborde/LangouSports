@@ -82,11 +82,17 @@ export default {
               .slice(0, 30)
           : [];
 
+        const settings =
+          body?.settings && typeof body.settings === "object"
+            ? body.settings
+            : undefined;
+
         const profile = {
           id,
           displayName: displayName || id,
           favoriteLeagues,
           favoriteTeams,
+          ...(settings ? { settings } : {}),
           updatedAt: new Date().toISOString(),
         };
 

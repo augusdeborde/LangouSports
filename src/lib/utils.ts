@@ -18,13 +18,17 @@ export function addDays(base: Date, days: number): Date {
   return next;
 }
 
-export function formatLocalTime(isoDate: string): string {
+export function formatLocalTime(
+  isoDate: string,
+  timeFormat: "24h" | "12h" = "24h"
+): string {
   try {
     const d = new Date(isoDate);
     if (Number.isNaN(d.getTime())) return "--:--";
-    return new Intl.DateTimeFormat("fr-FR", {
+    return new Intl.DateTimeFormat(timeFormat === "12h" ? "en-US" : "fr-FR", {
       hour: "2-digit",
       minute: "2-digit",
+      hour12: timeFormat === "12h",
     }).format(d);
   } catch {
     return "--:--";
