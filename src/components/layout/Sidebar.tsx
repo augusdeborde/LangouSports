@@ -1,0 +1,398 @@
+"use client";
+
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Activity,
+  CircleDot,
+  Dribbble,
+  Heart,
+  Menu,
+  Star,
+  Trophy,
+  X,
+} from "lucide-react";
+import { LEAGUES, SPORT_META, getLeaguesBySport } from "@/config/leagues";
+import { LeagueConfig, SportType, TeamRef } from "@/types/sports";
+import { cn } from "@/lib/utils";
+import { TeamLogo } from "@/components/ui/TeamLogo";
+
+export type NavSelection = "favorites" | string;
+
+interface SidebarProps {
+  selected: NavSelection;
+  onSelect: (selection: NavSelection) => void;
+  favorites: string[];
+  onToggleFavorite: (leagueId: string) => void;
+  favoriteTeams: TeamRef[];
+  onSelectTeam: (team: TeamRef) => void;
+}
+
+const SPORT_ORDER: SportType[] = ["soccer", "basketball", "tennis"];
+
+function SportIcon({ sport, className }: { sport: SportType; className?: string }) {
+  if (sport === "soccer") return <Trophy className={className} />;
+  if (sport === "basketball") return <Dribbble className={className} />;
+  return <CircleDot className={className} />;
+}
+
+function LeagueNavItem({
+  league,
+  isSelected,
+  isPinned,
+  onSelect,
+  onToggleFavorite,
+  layoutPrefix,
+}: {
+  league: LeagueConfig;
+  isSelected: boolean;
+  isPinned: boolean;
+  onSelect: () => void;
+  onToggleFavorite: () => void;
+  layoutPrefix: string;
+}) {
+  return (
+    <div className="relative group flex items-center">
+      <button
+        type="button"
+        onClick={onSelect}
+        className={cn(
+          "relative flex-1 flex items-center gap-2.5 pl-2.5 pr-9 py-2 rounded-xl text-left transition-colors",
+          isSelected
+            ? "text-zinc-50"
+            : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
+        )}
+      >
+        {isSelected && (
+          <motion.span
+            layoutId={`${layoutPrefix}-active-nav`}
+            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            className="absolute inset-0 rounded-xl bg-zinc-800/90 border border-zinc-700/80 shadow-sm"
+          />
+        )}
+
+        <span className="relative z-10 flex items-center justify-center">
+          <TeamLogo
+            src={league.logoUrl}
+            alt={league.name}
+            fallbackText={league.badgeText}
+            size="sm"
+            className="bg-zinc-900/90"
+          />
+        </span>
+
+        <div className="relative z-10 min-w-0 flex-1">
+          <p className="text-[13px] font-medium truncate leading-tight">
+            {league.shortName}
+          </p>
+          <p className="text-[10px] text-zinc-500 truncate mt-0.5">
+            {league.country}
+          </p>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleFavorite();
+        }}
+        title={isPinned ? "Retirer des favoris" : "Épingler aux favoris"}
+        aria-label={
+          isPinned
+            ? `Retirer ${league.name} des favoris`
+            : `Épingler ${league.name} aux favoris`
+        }
+        className={cn(
+          "absolute right-1.5 z-20 p-1.5 rounded-lg transition-all",
+          isPinned
+            ? "text-amber-400 hover:text-amber-300"
+            : "text-zinc-600 opacity-60 group-hover:opacity-100 hover:text-zinc-300"
+        )}
+      >
+        <Star
+          className={cn("h-3.5 w-3.5", isPinned && "fill-amber-400")}
+        />
+      </button>
+    </div>
+  );
+}
+
+function SidebarContent({
+  selected,
+  onSelect,
+  favorites,
+  onToggleFavorite,
+  favoriteTeams,
+  onSelectTeam,
+  layoutPrefix,
+}: SidebarProps & { layoutPrefix: string }) {
+  const isFavoritesSelected = selected === "favorites";
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Brand header */}
+      <div className="px-4 py-5 border-b border-zinc-800/80 flex items-center gap-3">
+        <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500/25 via-emerald-500/10 to-zinc-900 border border-emerald-500/30 flex items-center justify-center shadow-[0_0_20px_-6px_rgba(16,185,129,0.6)]">
+          <Activity className="h-5 w-5 text-emerald-400" />
+        </div>
+        <div>
+          <h1 className="text-base font-bold tracking-tight text-white leading-none">
+            Pulse<span className="text-emerald-400">Sports</span>
+          </h1>
+          <p className="text-[11px] text-zinc-500 mt-1">
+            Direct Multi-Sports • ESPN
+          </p>
+        </div>
+      </div>
+
+      {/* Scrollable Navigation */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {/* Mes Favoris */}
+        <div>
+          <button
+            type="button"
+            onClick={() => onSelect("favorites")}
+            className={cn(
+              "relative w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition-colors",
+              isFavoritesSelected
+                ? "text-white"
+                : "text-zinc-300 hover:text-white hover:bg-zinc-800/45"
+            )}
+          >
+            {isFavoritesSelected && (
+              <motion.span
+                layoutId={`${layoutPrefix}-active-nav`}
+                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-gradient-to-r from-amber-500/15 via-zinc-800/90 to-zinc-800/80 border border-amber-500/35"
+              />
+            )}
+            <span className="relative z-10 flex items-center gap-2.5">
+              <span className="h-6 w-6 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+                <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
+              </span>
+              <span className="text-sm font-semibold">Mes Favoris</span>
+            </span>
+            <span className="relative z-10 font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-900/90 border border-zinc-700/70 text-amber-300 tabular-score">
+              {favorites.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Favorite Teams Quick List */}
+        {favoriteTeams.length > 0 && (
+          <div className="space-y-1">
+            <div className="px-2.5 pb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+              <span className="inline-flex items-center gap-1.5">
+                <Heart className="h-3 w-3 text-rose-400 fill-rose-400" />
+                Mes Équipes
+              </span>
+              <span className="font-mono text-[10px] text-zinc-500 tabular-score">
+                {favoriteTeams.length}
+              </span>
+            </div>
+            <div className="space-y-0.5">
+              {favoriteTeams.map((team) => (
+                <button
+                  key={`${team.leagueId}:${team.teamId}`}
+                  type="button"
+                  onClick={() => onSelectTeam(team)}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left text-zinc-300 hover:text-white hover:bg-zinc-800/55 transition-colors"
+                >
+                  <TeamLogo
+                    src={team.logo}
+                    alt={team.name}
+                    fallbackText={team.abbreviation}
+                    size="xs"
+                  />
+                  <span className="text-[12px] font-medium truncate flex-1">
+                    {team.shortName}
+                  </span>
+                  <span className="font-mono text-[10px] text-zinc-500 uppercase">
+                    {team.abbreviation}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Sports Groups */}
+        {SPORT_ORDER.map((sport) => {
+          const sportLeagues = getLeaguesBySport(sport);
+          const meta = SPORT_META[sport];
+
+          return (
+            <div key={sport} className="space-y-1">
+              <div className="px-2.5 pb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                <SportIcon sport={sport} className="h-3.5 w-3.5 text-zinc-400" />
+                <span>{meta.label}</span>
+              </div>
+
+              <div className="space-y-0.5">
+                {sportLeagues.map((league) => (
+                  <LeagueNavItem
+                    key={league.id}
+                    league={league}
+                    isSelected={selected === league.id}
+                    isPinned={favorites.includes(league.id)}
+                    onSelect={() => onSelect(league.id)}
+                    onToggleFavorite={() => onToggleFavorite(league.id)}
+                    layoutPrefix={layoutPrefix}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Footer note */}
+      <div className="px-4 py-3 border-t border-zinc-800/70 text-[11px] text-zinc-500 flex items-center justify-between">
+        <span>{LEAGUES.length} compétitions</span>
+        <span className="font-mono text-emerald-400/80">100% Live</span>
+      </div>
+    </div>
+  );
+}
+
+export function Sidebar({
+  selected,
+  onSelect,
+  favorites,
+  onToggleFavorite,
+  favoriteTeams,
+  onSelectTeam,
+}: SidebarProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleMobileSelect = (sel: NavSelection) => {
+    onSelect(sel);
+    setMobileOpen(false);
+  };
+
+  const handleMobileSelectTeam = (team: TeamRef) => {
+    onSelectTeam(team);
+    setMobileOpen(false);
+  };
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 h-screen sticky top-0 border-r border-zinc-800/80 bg-[#0B0B0E]/90 backdrop-blur-xl">
+        <SidebarContent
+          selected={selected}
+          onSelect={onSelect}
+          favorites={favorites}
+          onToggleFavorite={onToggleFavorite}
+          favoriteTeams={favoriteTeams}
+          onSelectTeam={onSelectTeam}
+          layoutPrefix="desktop"
+        />
+      </aside>
+
+      {/* Mobile Top Bar */}
+      <header className="lg:hidden sticky top-0 z-40 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-xl">
+        <div className="px-4 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Ouvrir le menu des compétitions"
+              className="p-2 -ml-2 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-800/70 transition-colors"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-emerald-400" />
+              <span className="text-sm font-bold tracking-tight text-white">
+                Pulse<span className="text-emerald-400">Sports</span>
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onSelect("favorites")}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors",
+              selected === "favorites"
+                ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                : "bg-zinc-900 border-zinc-800 text-zinc-300"
+            )}
+          >
+            <Star
+              className={cn(
+                "h-3.5 w-3.5",
+                selected === "favorites" && "fill-amber-400 text-amber-400"
+              )}
+            />
+            Favoris ({favorites.length})
+          </button>
+        </div>
+
+        {/* Horizontal quick-pill league bar on mobile */}
+        <div className="px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {LEAGUES.map((league) => {
+            const active = selected === league.id;
+            return (
+              <button
+                key={league.id}
+                type="button"
+                onClick={() => onSelect(league.id)}
+                className={cn(
+                  "shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors",
+                  active
+                    ? "bg-zinc-800 border-zinc-600 text-white"
+                    : "bg-zinc-900/60 border-zinc-800/80 text-zinc-400 hover:text-zinc-200"
+                )}
+              >
+                <span>{league.shortName}</span>
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm lg:hidden"
+            />
+            <motion.div
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 360, damping: 34 }}
+              className="fixed inset-y-0 left-0 z-50 w-72 bg-[#0B0B0E] border-r border-zinc-800 lg:hidden shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Fermer le menu"
+                className="absolute right-3 top-4 z-30 p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800/80"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <SidebarContent
+                selected={selected}
+                onSelect={handleMobileSelect}
+                favorites={favorites}
+                onToggleFavorite={onToggleFavorite}
+                favoriteTeams={favoriteTeams}
+                onSelectTeam={handleMobileSelectTeam}
+                layoutPrefix="mobile"
+              />
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
