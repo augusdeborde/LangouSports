@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Heart, MapPin } from "lucide-react";
+import { ChevronRight, Heart, MapPin } from "lucide-react";
 import { TeamRef, UnifiedMatch } from "@/types/sports";
 import { cn, formatLocalShortDate, formatLocalTime } from "@/lib/utils";
 import { TeamLogo } from "@/components/ui/TeamLogo";
@@ -12,6 +12,7 @@ interface TeamMatchCardProps {
   index: number;
   flashingKeys: Set<string>;
   showLeagueBadge?: boolean;
+  onSelectMatch?: (match: UnifiedMatch) => void;
   onSelectTeam?: (team: TeamRef) => void;
   isFavoriteTeam?: (leagueId: string, teamId: string) => boolean;
 }
@@ -41,6 +42,7 @@ export function TeamMatchCard({
   index,
   flashingKeys,
   showLeagueBadge = false,
+  onSelectMatch,
   onSelectTeam,
   isFavoriteTeam,
 }: TeamMatchCardProps) {
@@ -62,6 +64,10 @@ export function TeamMatchCard({
     compB.quarterScores?.length ?? 0
   );
 
+  const canOpenMatch =
+    Boolean(onSelectMatch) &&
+    (match.sport === "soccer" || match.sport === "basketball");
+
   return (
     <motion.article
       layout
@@ -73,8 +79,24 @@ export function TeamMatchCard({
         ease: [0.22, 1, 0.36, 1],
       }}
       whileHover={{ y: -2 }}
+      onClick={() => {
+        if (canOpenMatch && onSelectMatch) onSelectMatch(match);
+      }}
+      role={canOpenMatch ? "button" : undefined}
+      tabIndex={canOpenMatch ? 0 : undefined}
+      onKeyDown={
+        canOpenMatch
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelectMatch?.(match);
+              }
+            }
+          : undefined
+      }
       className={cn(
         "group relative glass-card rounded-2xl p-4 transition-all duration-200 hover:border-zinc-700/90 hover:bg-zinc-900/80",
+        canOpenMatch && "cursor-pointer",
         isLive &&
           "border-emerald-500/35 shadow-[0_0_25px_-12px_rgba(16,185,129,0.45)]"
       )}
@@ -148,7 +170,8 @@ export function TeamMatchCard({
               <button
                 type="button"
                 disabled={!canOpenTeam}
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   if (teamPayload && onSelectTeam) onSelectTeam(teamPayload);
                 }}
                 title={
@@ -254,19 +277,28 @@ export function TeamMatchCard({
         </div>
       )}
 
-      {/* Footer: venue or note */}
-      {(match.venue || match.note) && (
+      {/* Footer: venue/note + Stats & H2H hint */}
+      {(match.venue || match.note || canOpenMatch) && (
         <div className="mt-3 pt-2.5 border-t border-zinc-800/60 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
           {match.venue ? (
-            <span className="inline-flex items-center gap-1 truncate">
+            <span className="inline-flex items-center gap-1 truncate min-w-0">
               <MapPin className="h-3 w-3 shrink-0 text-zinc-600" />
               <span className="truncate">
                 {match.venue}
                 {match.city ? `, ${match.city}` : ""}
               </span>
             </span>
+          ) : match.note ? (
+            <span className="truncate min-w-0">{match.note}</span>
           ) : (
-            <span className="truncate">{match.note}</span>
+            <span />
+          )}
+
+          {canOpenMatch && (
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-zinc-500 group-hover:text-emerald-400 transition-colors shrink-0">
+              Stats &amp; H2H
+              <ChevronRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+            </span>
           )}
         </div>
       )}

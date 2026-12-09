@@ -32,6 +32,7 @@ import { NbaStandingsTable } from "@/components/standings/NbaStandingsTable";
 import { TennisRankingsTable } from "@/components/standings/TennisRankingsTable";
 import { FavoriteTeamsStrip } from "@/components/teams/FavoriteTeamsStrip";
 import { TeamDetailDrawer } from "@/components/teams/TeamDetailDrawer";
+import { MatchDetailDrawer } from "@/components/matches/MatchDetailDrawer";
 import {
   MatchGridSkeleton,
   StandingsTableSkeleton,
@@ -54,6 +55,7 @@ export function SportsApp() {
     removeFavoriteTeam,
   } = useFavoriteTeams();
   const [selectedTeam, setSelectedTeam] = useState<TeamRef | null>(null);
+  const [selectedMatch, setSelectedMatch] = useState<UnifiedMatch | null>(null);
   const [selection, setSelection] = useState<NavSelection>("favorites");
   const [activeTab, setActiveTab] = useState<ViewTab>("results");
   const [scheduleDate, setScheduleDate] = useState<string>(() =>
@@ -358,6 +360,7 @@ export function SportsApp() {
                                     match={match}
                                     index={idx}
                                     flashingKeys={flashingKeys}
+                                    onSelectMatch={setSelectedMatch}
                                     onSelectTeam={setSelectedTeam}
                                     isFavoriteTeam={isFavoriteTeam}
                                   />
@@ -451,6 +454,7 @@ export function SportsApp() {
                       match={match}
                       index={idx}
                       flashingKeys={flashingKeys}
+                      onSelectMatch={setSelectedMatch}
                       onSelectTeam={setSelectedTeam}
                       isFavoriteTeam={isFavoriteTeam}
                     />
@@ -473,6 +477,13 @@ export function SportsApp() {
             : false
         }
         onToggleFavorite={toggleFavoriteTeam}
+      />
+
+      {/* Slide-over Match Detail Drawer (Season Stats Comparison + H2H) */}
+      <MatchDetailDrawer
+        match={selectedMatch}
+        onClose={() => setSelectedMatch(null)}
+        onSelectTeam={setSelectedTeam}
       />
     </div>
   );

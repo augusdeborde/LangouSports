@@ -354,3 +354,70 @@ export interface FavoriteTeamsSnapshotsResponse {
   teams: FavoriteTeamSnapshot[];
 }
 
+// ---------- Match Detail (Season Comparison + Head-to-Head) ----------
+
+export interface MatchComparisonStat {
+  label: string;
+  teamAValue: string;
+  teamBValue: string;
+  teamANumeric?: number;
+  teamBNumeric?: number;
+  higherIsBetter?: boolean;
+}
+
+export interface HeadToHeadMatch {
+  id: string;
+  date: string;
+  completed: boolean;
+  homeTeam: {
+    id: string;
+    name: string;
+    abbreviation: string;
+    logo?: string;
+    score?: string;
+    winner: boolean;
+  };
+  awayTeam: {
+    id: string;
+    name: string;
+    abbreviation: string;
+    logo?: string;
+    score?: string;
+    winner: boolean;
+  };
+}
+
+export interface TeamRecentFormGame {
+  id: string;
+  date: string;
+  atVs: string;
+  opponentName: string;
+  opponentAbbreviation: string;
+  opponentLogo?: string;
+  score: string;
+  outcome: MatchOutcome;
+  competitionName?: string;
+}
+
+export interface MatchDetailResponse {
+  matchId: string;
+  sport: TeamSportType;
+  leagueId: string;
+  leagueName: string;
+  teamA: TeamRef & { score?: string; record?: string; rank?: number };
+  teamB: TeamRef & { score?: string; record?: string; rank?: number };
+  comparisonStats: MatchComparisonStat[];
+  h2hSummary: {
+    teamAWins: number;
+    draws: number;
+    teamBWins: number;
+    totalPlayed: number;
+  };
+  headToHeadMatches: HeadToHeadMatch[];
+  upcomingSeriesMatches: HeadToHeadMatch[];
+  teamARecentGames: TeamRecentFormGame[];
+  teamBRecentGames: TeamRecentFormGame[];
+  fetchedAt: string;
+}
+
+

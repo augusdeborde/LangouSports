@@ -2,14 +2,17 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getLeagueById } from "@/config/leagues";
+import { fetchEspnMatchDetail } from "@/services/espnMatchMapper";
 import {
   fetchEspnTeamDetail,
   fetchFavoriteTeamsSnapshots,
 } from "@/services/espnTeamMapper";
 import {
   FavoriteTeamsSnapshotsResponse,
+  MatchDetailResponse,
   TeamDetailResponse,
   TeamRef,
+  UnifiedMatch,
 } from "@/types/sports";
 
 const AUTO_REFRESH_MS = 30_000;
@@ -37,6 +40,20 @@ export function useFavoriteTeamsSnapshots(teams: TeamRef[], enabled = true) {
     queryFn: () => fetchFavoriteTeamsSnapshots(teams),
     enabled: enabled && teams.length > 0,
     refetchInterval: AUTO_REFRESH_MS,
+    refetchIntervalInBackground: false,
+  });
+}
+
+export function useMatchDetail(match: UnifiedMatch | null) {
+  return useQuery<MatchDetailResponse>({
+    queryKey: ["match-detail", match?.sport, match?.leagueId, match?.id],
+    queryFn: () => {
+      if (!match) throw new Error("Aucun match sélectionné");
+      return fetchEspnMatchDetail(match);
+    },
+    enabled: Boolean(match) && match?.sport !== "tennis",
+    staleTime: 20_000,
+    refetchInterval: match?.state === "live" ? AUTO_REFRESH_MS : false,
     refetchIntervalInBackground: false,
   });
 }
