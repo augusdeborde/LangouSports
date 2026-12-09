@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity,
   CircleDot,
   Dribbble,
   Heart,
@@ -18,6 +17,7 @@ import { LEAGUES, SPORT_META, getLeaguesBySport } from "@/config/leagues";
 import { KnownProfile, ProfileSyncStatus } from "@/hooks/useUserProfile";
 import { LeagueConfig, SportType, TeamRef } from "@/types/sports";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { TeamLogo } from "@/components/ui/TeamLogo";
 import { SidebarProfileCard } from "@/components/layout/ProfileSwitcher";
 
@@ -147,9 +147,7 @@ function SidebarContent({
     <div className="flex flex-col h-full">
       {/* Brand header */}
       <div className="px-4 py-5 border-b border-zinc-800/80 flex items-center gap-3">
-        <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500/25 via-emerald-500/10 to-zinc-900 border border-emerald-500/30 flex items-center justify-center shadow-[0_0_20px_-6px_rgba(16,185,129,0.6)]">
-          <Activity className="h-5 w-5 text-emerald-400" />
-        </div>
+        <BrandLogo size="md" />
         <div>
           <h1 className="text-base font-bold tracking-tight text-white leading-none">
             Pulse<span className="text-emerald-400">Sports</span>
@@ -355,7 +353,7 @@ export function Sidebar({
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-emerald-400" />
+              <BrandLogo size="sm" />
               <span className="text-sm font-bold tracking-tight text-white">
                 Pulse<span className="text-emerald-400">Sports</span>
               </span>
