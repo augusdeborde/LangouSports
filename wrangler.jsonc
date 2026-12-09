@@ -1,8 +1,17 @@
 {
   "name": "langoustinesports",
+  "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./out",
-    "not_found_handling": "404-page"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PROFILES_KV",
+      "id": "27e607c2d4444d5fafdb6ad13e449416"
+    }
+  ]
 }

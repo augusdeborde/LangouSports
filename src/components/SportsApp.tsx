@@ -12,8 +12,7 @@ import {
 import { getLeagueById } from "@/config/leagues";
 import { MatchState, TeamRef, UnifiedMatch, ViewTab } from "@/types/sports";
 import { cn, formatEspnDateParam } from "@/lib/utils";
-import { useFavorites } from "@/hooks/useFavorites";
-import { useFavoriteTeams } from "@/hooks/useFavoriteTeams";
+import { useUserProfile } from "@/hooks/useUserProfile";
 import { useFavoriteTeamsSnapshots } from "@/hooks/useTeamData";
 import {
   useElapsedSeconds,
@@ -23,6 +22,7 @@ import {
   useStandings,
 } from "@/hooks/useSportsData";
 import { NavSelection, Sidebar } from "@/components/layout/Sidebar";
+import { ProfileModal } from "@/components/layout/ProfileSwitcher";
 import { TopBar } from "@/components/layout/TopBar";
 import { DateNavigator } from "@/components/matches/DateNavigator";
 import { TeamMatchCard } from "@/components/matches/TeamMatchCard";
@@ -47,13 +47,22 @@ const STATE_FILTERS: Array<{ id: "all" | MatchState; label: string }> = [
 ];
 
 export function SportsApp() {
-  const { favorites, toggleFavorite, isFavorite } = useFavorites();
   const {
+    activeProfile,
+    knownProfiles,
+    syncStatus,
+    isLoadingProfile,
+    signIn,
+    signOut,
+    favoriteLeagues: favorites,
+    toggleFavoriteLeague: toggleFavorite,
+    isFavoriteLeague: isFavorite,
     favoriteTeams,
     isFavoriteTeam,
     toggleFavoriteTeam,
     removeFavoriteTeam,
-  } = useFavoriteTeams();
+  } = useUserProfile();
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<TeamRef | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<UnifiedMatch | null>(null);
   const [selection, setSelection] = useState<NavSelection>("favorites");
@@ -152,6 +161,10 @@ export function SportsApp() {
         onToggleFavorite={toggleFavorite}
         favoriteTeams={favoriteTeams}
         onSelectTeam={setSelectedTeam}
+        activeProfile={activeProfile}
+        syncStatus={syncStatus}
+        onOpenProfileModal={() => setProfileModalOpen(true)}
+        onSignOut={signOut}
       />
 
       <main className="flex-1 min-w-0">
@@ -484,6 +497,17 @@ export function SportsApp() {
         match={selectedMatch}
         onClose={() => setSelectedMatch(null)}
         onSelectTeam={setSelectedTeam}
+      />
+
+      {/* Profile / Identifier Modal */}
+      <ProfileModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        activeProfile={activeProfile}
+        knownProfiles={knownProfiles}
+        isLoading={isLoadingProfile}
+        onSignIn={signIn}
+        onSignOut={signOut}
       />
     </div>
   );

@@ -45,6 +45,20 @@ export function formatLocalShortDate(isoDate: string): string {
   }
 }
 
+export function formatLocalFullDate(isoDate: string): string {
+  try {
+    const d = new Date(isoDate);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("fr-FR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(d);
+  } catch {
+    return "";
+  }
+}
+
 export function formatTournamentDates(startIso: string, endIso?: string): string {
   try {
     const start = new Date(startIso);

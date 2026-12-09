@@ -17,7 +17,12 @@ import {
   TeamRef,
   UnifiedMatch,
 } from "@/types/sports";
-import { cn, formatLocalShortDate, formatLocalTime } from "@/lib/utils";
+import {
+  cn,
+  formatLocalFullDate,
+  formatLocalShortDate,
+  formatLocalTime,
+} from "@/lib/utils";
 import { useMatchDetail } from "@/hooks/useTeamData";
 import { TeamLogo } from "@/components/ui/TeamLogo";
 
@@ -367,7 +372,7 @@ export function MatchDetailDrawer({
                                 >
                                   {up.awayTeam.abbreviation} @{" "}
                                   {up.homeTeam.abbreviation} •{" "}
-                                  {formatLocalShortDate(up.date)}
+                                  {formatLocalFullDate(up.date)}
                                 </span>
                               ))}
                             </div>
@@ -381,8 +386,8 @@ export function MatchDetailDrawer({
                             key={h2h.id}
                             className="px-4 py-3 flex items-center justify-between gap-3"
                           >
-                            <span className="font-mono text-[11px] text-zinc-500 w-20 shrink-0 capitalize">
-                              {formatLocalShortDate(h2h.date)}
+                            <span className="font-mono text-[11px] text-zinc-500 w-24 sm:w-28 shrink-0">
+                              {formatLocalFullDate(h2h.date)}
                             </span>
 
                             <div className="flex-1 min-w-0 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">

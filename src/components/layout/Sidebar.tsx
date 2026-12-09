@@ -10,12 +10,15 @@ import {
   Menu,
   Star,
   Trophy,
+  User,
   X,
 } from "lucide-react";
 import { LEAGUES, SPORT_META, getLeaguesBySport } from "@/config/leagues";
+import { KnownProfile, ProfileSyncStatus } from "@/hooks/useUserProfile";
 import { LeagueConfig, SportType, TeamRef } from "@/types/sports";
 import { cn } from "@/lib/utils";
 import { TeamLogo } from "@/components/ui/TeamLogo";
+import { SidebarProfileCard } from "@/components/layout/ProfileSwitcher";
 
 export type NavSelection = "favorites" | string;
 
@@ -26,6 +29,10 @@ interface SidebarProps {
   onToggleFavorite: (leagueId: string) => void;
   favoriteTeams: TeamRef[];
   onSelectTeam: (team: TeamRef) => void;
+  activeProfile: KnownProfile | null;
+  syncStatus: ProfileSyncStatus;
+  onOpenProfileModal: () => void;
+  onSignOut: () => void;
 }
 
 const SPORT_ORDER: SportType[] = ["soccer", "basketball", "tennis"];
@@ -125,6 +132,10 @@ function SidebarContent({
   onToggleFavorite,
   favoriteTeams,
   onSelectTeam,
+  activeProfile,
+  syncStatus,
+  onOpenProfileModal,
+  onSignOut,
   layoutPrefix,
 }: SidebarProps & { layoutPrefix: string }) {
   const isFavoritesSelected = selected === "favorites";
@@ -145,6 +156,14 @@ function SidebarContent({
           </p>
         </div>
       </div>
+
+      {/* User Identifier Card */}
+      <SidebarProfileCard
+        activeProfile={activeProfile}
+        syncStatus={syncStatus}
+        onOpenModal={onOpenProfileModal}
+        onSignOut={onSignOut}
+      />
 
       {/* Scrollable Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
@@ -263,6 +282,10 @@ export function Sidebar({
   onToggleFavorite,
   favoriteTeams,
   onSelectTeam,
+  activeProfile,
+  syncStatus,
+  onOpenProfileModal,
+  onSignOut,
 }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -276,6 +299,11 @@ export function Sidebar({
     setMobileOpen(false);
   };
 
+  const handleMobileOpenProfile = () => {
+    setMobileOpen(false);
+    onOpenProfileModal();
+  };
+
   return (
     <>
       {/* Desktop Sidebar */}
@@ -287,14 +315,18 @@ export function Sidebar({
           onToggleFavorite={onToggleFavorite}
           favoriteTeams={favoriteTeams}
           onSelectTeam={onSelectTeam}
+          activeProfile={activeProfile}
+          syncStatus={syncStatus}
+          onOpenProfileModal={onOpenProfileModal}
+          onSignOut={onSignOut}
           layoutPrefix="desktop"
         />
       </aside>
 
       {/* Mobile Top Bar */}
       <header className="lg:hidden sticky top-0 z-40 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-xl">
-        <div className="px-4 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+        <div className="px-4 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -311,24 +343,42 @@ export function Sidebar({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onSelect("favorites")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors",
-              selected === "favorites"
-                ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
-                : "bg-zinc-900 border-zinc-800 text-zinc-300"
-            )}
-          >
-            <Star
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenProfileModal}
               className={cn(
-                "h-3.5 w-3.5",
-                selected === "favorites" && "fill-amber-400 text-amber-400"
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium border transition-colors",
+                activeProfile
+                  ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+                  : "bg-zinc-900 border-zinc-800 text-zinc-300"
               )}
-            />
-            Favoris ({favorites.length})
-          </button>
+            >
+              <User className="h-3.5 w-3.5" />
+              <span className="max-w-[85px] truncate">
+                {activeProfile ? activeProfile.displayName : "S'identifier"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelect("favorites")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors",
+                selected === "favorites"
+                  ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                  : "bg-zinc-900 border-zinc-800 text-zinc-300"
+              )}
+            >
+              <Star
+                className={cn(
+                  "h-3.5 w-3.5",
+                  selected === "favorites" && "fill-amber-400 text-amber-400"
+                )}
+              />
+              Favoris ({favorites.length})
+            </button>
+          </div>
         </div>
 
         {/* Horizontal quick-pill league bar on mobile */}
@@ -387,6 +437,10 @@ export function Sidebar({
                 onToggleFavorite={onToggleFavorite}
                 favoriteTeams={favoriteTeams}
                 onSelectTeam={handleMobileSelectTeam}
+                activeProfile={activeProfile}
+                syncStatus={syncStatus}
+                onOpenProfileModal={handleMobileOpenProfile}
+                onSignOut={onSignOut}
                 layoutPrefix="mobile"
               />
             </motion.div>
